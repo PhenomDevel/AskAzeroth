@@ -116,11 +116,17 @@ function Store.CountOpen(author)
 	return count
 end
 
--- Questions of lang for a sync answer: not in known, newest first, at most
--- C.SYNC_MAX_QUESTIONS.
+-- Questions of lang for a sync answer: those not in known, and known ones
+-- with more answers here than the requester has; newest first, at most
+-- C.SYNC_MAX_QUESTIONS. known: id → number of answers the requester has, or
+-- true if it didn't say (older versions).
 function Store.GetForSync(lang, known)
 	local list = Store.List(function(q)
-		return q.lang == lang and not known[q.id]
+		if q.lang ~= lang then
+			return false
+		end
+		local count = known[q.id]
+		return not count or type(count) == "number" and q.answerCount > count
 	end)
 	for i = #list, C.SYNC_MAX_QUESTIONS + 1, -1 do
 		list[i] = nil
@@ -128,9 +134,10 @@ function Store.GetForSync(lang, known)
 	return list
 end
 
--- Ids of lang for a sync request.
+-- Ids of lang for a sync request, and the number of answers known for each
+-- (same order).
 function Store.GetKnownIds(lang)
-	local ids = {}
+	local ids, counts = {}, {}
 	for _, q in ipairs(Store.List(function(q)
 		return q.lang == lang
 	end)) do
@@ -138,8 +145,9 @@ function Store.GetKnownIds(lang)
 			break
 		end
 		ids[#ids + 1] = q.id
+		counts[#counts + 1] = q.answerCount
 	end
-	return ids
+	return ids, counts
 end
 
 --------------------------------------------------------------------------------
