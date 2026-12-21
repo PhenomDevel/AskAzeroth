@@ -76,6 +76,23 @@ local function MetaText(q)
 	return ("%s |c%s· %s · %s|r"):format(W.CategoryText(q.cat, q.ctx and q.ctx.class), W.Hex(W.MUTED), tostring(q.lang or ""):upper(), ExpiryText(q))
 end
 
+-- One popup for all views; data: { id, view } of the question it was opened
+-- for, which may no longer be the one shown when the player confirms.
+StaticPopupDialogs.ASKAZEROTH_WITHDRAW = {
+	text = L.THREAD_WITHDRAW_CONFIRM,
+	button1 = YES,
+	button2 = NO,
+	OnAccept = function(_, data)
+		local ok, reason = ns.Net.Withdraw(data.id)
+		if not ok and data.view:GetQuestion() == data.id then
+			data.view:ShowMessage(ns.UI.ReasonText(reason), true)
+		end
+	end,
+	timeout = 0,
+	whileDead = true,
+	hideOnEscape = true,
+}
+
 function ThreadView.Create(parent, get)
 	local view = {}
 	get = get or Store.Get
@@ -620,22 +637,8 @@ function ThreadView.Create(parent, get)
 			view.onSolved(id)
 		end
 	end)
-	StaticPopupDialogs.ASKAZEROTH_WITHDRAW = {
-		text = L.THREAD_WITHDRAW_CONFIRM,
-		button1 = YES,
-		button2 = NO,
-		OnAccept = function()
-			local ok, reason = ns.Net.Withdraw(current)
-			if not ok then
-				ShowMessage(ns.UI.ReasonText(reason), true)
-			end
-		end,
-		timeout = 0,
-		whileDead = true,
-		hideOnEscape = true,
-	}
 	withdraw:SetScript("OnClick", function()
-		StaticPopup_Show("ASKAZEROTH_WITHDRAW")
+		StaticPopup_Show("ASKAZEROTH_WITHDRAW", nil, nil, { id = current, view = view })
 	end)
 
 	ns.RegisterCallback(view, "AA_PLAYERS_CHANGED", function()
