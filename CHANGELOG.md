@@ -4,6 +4,8 @@
 
 - Answers now always go straight to the player who asked. With many players
   online on Forever, the asker often didn't get them.
+- Answers given while you were offline now arrive after your next login. This
+  works as soon as the other players have this version too.
 
 ## v1.4.2 (2026-11-22)
 

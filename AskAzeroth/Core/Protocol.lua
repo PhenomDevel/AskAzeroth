@@ -8,7 +8,7 @@ local _, ns = ...
 --   A   { t, i = id, q = question id, tx = text, f = FAQ ids?, x = context?, ts = created }
 --   S   { t, q = question id, ts = solved at }
 --   D   { t, q = question id }
---   SR  { t, k = { known question ids } }
+--   SR  { t, k = { known question ids }, n = { answers known for each }? }
 --   SP  { t, qs = { { i, a = author, c, ti, b?, x?, ts, an = { { i, a, tx, f?, x?, ts } } } } }
 --   P   { t, m = mentor, r = reply wanted?, o = { name, age, role, name, age, role, ... }? }
 --
@@ -170,16 +170,20 @@ function readers.D(m, sender)
 	return { type = "D", sender = sender, qid = m.q }
 end
 
+-- known: id → number of answers the sender has, true if it isn't given
+-- (older versions) or invalid.
 function readers.SR(m, sender)
 	if type(m.k) ~= "table" or #m.k > C.SYNC_MAX_KNOWN then
 		return nil, "known"
 	end
+	local counts = type(m.n) == "table" and m.n or {}
 	local known = {}
 	for i = 1, #m.k do
 		if not Util.IsId(m.k[i]) then
 			return nil, "known"
 		end
-		known[m.k[i]] = true
+		local count = counts[i]
+		known[m.k[i]] = type(count) == "number" and count >= 0 and count or true
 	end
 	return { type = "SR", sender = sender, known = known }
 end
@@ -286,8 +290,9 @@ function Protocol.EncodeWithdraw(qid)
 	return Serializer.Serialize({ t = "D", q = qid })
 end
 
-function Protocol.EncodeSyncRequest(knownIds)
-	return Serializer.Serialize({ t = "SR", k = knownIds })
+-- counts: number of known answers per id, same order as knownIds.
+function Protocol.EncodeSyncRequest(knownIds, counts)
+	return Serializer.Serialize({ t = "SR", k = knownIds, n = counts })
 end
 
 -- mentor: own role; online: list of { name, age, role } (see readers.P) or

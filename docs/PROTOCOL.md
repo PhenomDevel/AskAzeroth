@@ -101,7 +101,7 @@ messages small.
 | `A` answer | `i` id, `q` question id, `tx` text, `f` FAQ and glossary references (optional), `x` answerer context `{ l, r, k }` (optional, level/race/class), `ts` created | anyone |
 | `S` solved | `q` question id, `ts` time | the question's author |
 | `D` withdrawn | `q` question id | the question's author |
-| `SR` sync request | `k` list of known question ids | anyone |
+| `SR` sync request | `k` list of known question ids, `n` number of known answers for each, same order (optional) | anyone |
 | `P` presence | `m` mentor (boolean), `r` reply wanted (optional), `o` online list (optional, whisper mode) | anyone |
 | `SP` sync answer | `qs` list of questions with `a` author and `an` answers (`i`, `a`, `tx`, `f`, `x`, `ts`) | anyone |
 
@@ -192,13 +192,18 @@ Public questions are kept in memory only, so a client that joins a language
 channel asks the others for what it missed (`Core/Sync.lua`):
 
 1. 5 to 15 s (random) after the channel is ready, send `SR` with the ids of
-   the questions already known in that language (at most 200).
+   the questions already known in that language (at most 200) and the
+   number of answers known for each.
 2. A client that receives an `SR` waits 2 to 8 s (random). If anyone sent
    an `SP` on that channel in the meantime, it does nothing. Otherwise it
-   sends one `SP` with the questions the requester doesn't know: newest
+   sends one `SP` with the questions the requester doesn't know, and known
+   ones it has more answers for than the requester: newest
    activity first, at most 30, and at most 16000 bytes before compression.
    When a question doesn't fit, its oldest answers are left out first, so
    the last answer (and with it the expiry) stays the same.
+   Without `n` (older versions) known questions are left out. Only the
+   numbers are compared, so two clients with equally many but different
+   answers don't notice the difference.
 3. Each client answers at most one `SR` per language channel every
    5 minutes, so many logins at once don't set off a chain of answers.
 
