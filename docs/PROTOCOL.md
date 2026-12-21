@@ -57,11 +57,14 @@ is delivered. Addon whispers work. So on Forever (`Core/Comm.lua`,
   with probability 3 / known peers) send them an `SR` by whisper after 2 to
   8 s. The newcomer learns about them that way and has peers to sync with.
 - A peer whose whisper bounces ("No player named …") is dropped (also from
-  the remembered ones), the error line is hidden.
-- Own messages go to 20 random peers of the language.
+  the remembered ones), the error line is hidden; so are further lines about
+  anyone whispered in the last 15 s.
+- Own messages go to 20 random peers of the language. An answer always goes
+  to the question's author, plus 19 random peers.
 - Relay: a client that learns a question or answer created in the last
   15 minutes (first-hand or relayed) passes the question on as an `SP` to
-  3 random peers, leaving out the sender and the author. `SP` only adds
+  3 random peers, leaving out the sender and the author (who gets every
+  answer directly from the answerer). `SP` only adds
   what is missing, so each client relays a novelty at most once and the
   spread stops by itself. `S` and `D` are not relayed (only the author's
   own message counts); clients the author didn't reach keep the question

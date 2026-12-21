@@ -111,6 +111,7 @@ local function Transmit(entry)
 	if Comm.IsWhisperMode() then
 		local targets = entry.targets or ns.Peers.Pick(entry.lang, C.WHISPER_FANOUT)
 		for i, name in ipairs(targets) do
+			ns.Peers.NoteWhisper(name)
 			-- Progress of the first copy only.
 			Comm:SendCommMessage(prefix, entry.data, "WHISPER", ns.Util.WhisperName(name), entry.prio, i == 1 and onChunk or nil)
 		end

@@ -322,7 +322,29 @@ end)
 -- Offline peers
 --------------------------------------------------------------------------------
 -- A whisper to a player who went offline comes back as "No player named …
--- is currently playing." Such a peer is dropped and the line is hidden.
+-- is currently playing." Such a peer is dropped and the line is hidden. An
+-- answer also goes to an asker who isn't a peer (Net.lua), and a long message
+-- bounces once per part, so lines about anyone whispered in the last
+-- C.BOUNCE_WINDOW seconds are hidden too.
+
+-- full name → GetTime() of the last addon whisper to that player
+local whispered = {}
+
+-- Comm.lua calls this for every addon whisper it sends.
+function Peers.NoteWhisper(name)
+	local now = GetTime()
+	for other, time in pairs(whispered) do
+		if time < now - C.BOUNCE_WINDOW then
+			whispered[other] = nil
+		end
+	end
+	whispered[name] = now
+end
+
+local function WasWhispered(name)
+	local time = whispered[Util.FullName(name) or ""]
+	return time ~= nil and time >= GetTime() - C.BOUNCE_WINDOW
+end
 
 local notFoundPattern
 if type(ERR_CHAT_PLAYER_NOT_FOUND_S) == "string" then
@@ -338,7 +360,7 @@ end
 if AddFilter and notFoundPattern then
 	AddFilter("CHAT_MSG_SYSTEM", function(_, _, text)
 		local name = OfflineName(text)
-		return name ~= nil and Peers.IsPeer(name)
+		return name ~= nil and (Peers.IsPeer(name) or WasWhispered(name))
 	end)
 end
 

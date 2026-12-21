@@ -70,13 +70,27 @@ function Net.Ask(lang, cat, title, body)
 	return q
 end
 
+-- Whisper mode: an answer always goes to the asker directly, plus random
+-- peers up to C.WHISPER_FANOUT. The random pick alone can miss the asker, and
+-- the relays leave the author out (Relay below). nil: the default targets
+-- (channel mode, or an answer to the own question).
+local function AnswerTargets(q)
+	if not Comm.IsWhisperMode() or q.author == ns:GetPlayerFullName() then
+		return nil
+	end
+	local targets = ns.Peers.Pick(q.lang, C.WHISPER_FANOUT - 1, { [q.author] = true })
+	table.insert(targets, 1, q.author)
+	return targets
+end
+
 function Net.Answer(qid, text, faq)
 	local own = Net.GetPlayerContext()
 	local wire, a = Store.Answer(qid, text, faq, { lvl = own.lvl, race = own.race, class = own.class })
 	if not wire then
 		return nil, a
 	end
-	Send("A", Store.Get(qid).lang, wire)
+	local q = Store.Get(qid)
+	Send("A", q.lang, wire, AnswerTargets(q))
 	return a
 end
 
@@ -117,7 +131,8 @@ end
 --------------------------------------------------------------------------------
 -- A question that gained something recent (itself or an answer, created
 -- within C.RELAY_MAX_AGE) is passed on as an SP with that question to
--- C.RELAY_FANOUT random peers, leaving out the sender and the author. SP only
+-- C.RELAY_FANOUT random peers, leaving out the sender and the author (who
+-- gets every answer directly, see AnswerTargets). SP only
 -- adds what is missing, so a client relays each novelty at most once and
 -- the spread stops by itself. Old content from a login sync isn't relayed.
 -- S and D are not relayed: only the author's own message counts.

@@ -159,6 +159,9 @@ C.SYNC_WHISPER_TIMEOUT = 20
 -- language, none older than PEERS_REMEMBER_DAYS.
 C.PEERS_REMEMBER_MAX = 60
 C.PEERS_REMEMBER_DAYS = 14
+-- "No player named ..." lines about a player are hidden this many seconds
+-- after an addon whisper to them.
+C.BOUNCE_WINDOW = 15
 -- About WELCOME_PEERS members greet someone who joins a language channel,
 -- WELCOME_DELAY_MIN..MAX s after the join.
 C.WELCOME_PEERS = 3

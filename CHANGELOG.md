@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Answers now always go straight to the player who asked. With many players
+  online on Forever, the asker often didn't get them.
+
 ## v1.4.2 (2026-11-22)
 
 - New Discord invite link on the About page and in the README.
