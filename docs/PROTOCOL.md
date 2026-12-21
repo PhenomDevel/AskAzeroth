@@ -105,6 +105,12 @@ messages small.
 | `P` presence | `m` mentor (boolean), `r` reply wanted (optional), `o` online list (optional, whisper mode) | anyone |
 | `SP` sync answer | `qs` list of questions with `a` author and `an` answers (`i`, `a`, `tx`, `f`, `x`, `ts`) | anyone |
 
+Every message also has `u`, a random number each client picks once per
+session. It makes the payloads of two clients differ even when they say the
+same (e.g. the group greeting), because a client recognizes its own messages
+that come back by their content. Receivers ignore it; older versions don't
+send it.
+
 The author of `Q`, `A`, `S` and `D` is always the sender reported by the
 game (`Name-Realm`); it is never part of the message. Only `SP` carries
 authors, because it relays other players' messages.

@@ -12,6 +12,9 @@ local _, ns = ...
 --   SP  { t, qs = { { i, a = author, c, ti, b?, x?, ts, an = { { i, a, tx, f?, x?, ts } } } } }
 --   P   { t, m = mentor, r = reply wanted?, o = { name, age, role, name, age, role, ... }? }
 --
+-- Every message also carries u, a random number per client and session
+-- (Encode below); the receiver ignores it.
+--
 -- Decode returns a normalized message or nil plus a reason. It checks types,
 -- lengths, lists and times; who may send what is checked by the store, which
 -- knows the questions.
@@ -274,25 +277,36 @@ end
 -- Encode
 --------------------------------------------------------------------------------
 
+-- Comm.lua recognizes own messages that come back by their content. Without
+-- this number, short messages of two clients could be identical (the same
+-- greeting, a sync request without known questions), and each would take the
+-- other's for its own.
+local CLIENT_TAG = math.random(1, 2 ^ 31 - 1)
+
+local function Encode(message)
+	message.u = CLIENT_TAG
+	return Serializer.Serialize(message)
+end
+
 function Protocol.EncodeQuestion(q)
-	return Serializer.Serialize({ t = "Q", i = q.id, c = q.cat, ti = q.title, b = q.body, x = WireContext(q.ctx), ts = q.created })
+	return Encode({ t = "Q", i = q.id, c = q.cat, ti = q.title, b = q.body, x = WireContext(q.ctx), ts = q.created })
 end
 
 function Protocol.EncodeAnswer(a)
-	return Serializer.Serialize({ t = "A", i = a.id, q = a.qid, tx = a.text, f = a.faq, x = WireContext(a.ctx), ts = a.created })
+	return Encode({ t = "A", i = a.id, q = a.qid, tx = a.text, f = a.faq, x = WireContext(a.ctx), ts = a.created })
 end
 
 function Protocol.EncodeSolved(qid, time)
-	return Serializer.Serialize({ t = "S", q = qid, ts = time })
+	return Encode({ t = "S", q = qid, ts = time })
 end
 
 function Protocol.EncodeWithdraw(qid)
-	return Serializer.Serialize({ t = "D", q = qid })
+	return Encode({ t = "D", q = qid })
 end
 
 -- counts: number of known answers per id, same order as knownIds.
 function Protocol.EncodeSyncRequest(knownIds, counts)
-	return Serializer.Serialize({ t = "SR", k = knownIds, n = counts })
+	return Encode({ t = "SR", k = knownIds, n = counts })
 end
 
 -- mentor: own role; online: list of { name, age, role } (see readers.P) or
@@ -308,7 +322,7 @@ function Protocol.EncodePresence(mentor, online, reply)
 			list[#list + 1] = entry.role
 		end
 	end
-	return Serializer.Serialize({ t = "P", m = mentor and true or false, r = reply or nil, o = list })
+	return Encode({ t = "P", m = mentor and true or false, r = reply or nil, o = list })
 end
 
 local function SyncEntry(q, answers, count)
@@ -364,5 +378,5 @@ function Protocol.EncodeSyncAnswer(questions, maxBytes)
 	if #list == 0 then
 		return nil, 0
 	end
-	return Serializer.Serialize({ t = "SP", qs = list }), #list
+	return Encode({ t = "SP", qs = list }), #list
 end
