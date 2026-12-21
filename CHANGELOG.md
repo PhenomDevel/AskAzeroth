@@ -6,6 +6,8 @@
   online on Forever, the asker often didn't get them.
 - Answers given while you were offline now arrive after your next login. This
   works as soon as the other players have this version too.
+- "Withdraw" now always withdraws the question it was clicked on. It could
+  hit another one when both "Questions" and "My questions" had one open.
 
 ## v1.4.2 (2026-11-22)
 
