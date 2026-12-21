@@ -45,7 +45,8 @@ local langByPrefix = {}
 local recent = {}
 -- Payloads sent in the last SENT_MEMORY seconds: data → GetTime(). One that
 -- comes back is our own (e.g. a whisper to ourselves while our name format
--- wasn't known yet); its sender is how the others see our name.
+-- wasn't known yet); its sender is how the others see our name. Payloads of
+-- two clients never match, see CLIENT_TAG in Protocol.lua.
 local SENT_MEMORY = 120
 local sentData = {}
 
@@ -111,6 +112,7 @@ local function Transmit(entry)
 	if Comm.IsWhisperMode() then
 		local targets = entry.targets or ns.Peers.Pick(entry.lang, C.WHISPER_FANOUT)
 		for i, name in ipairs(targets) do
+			ns.Peers.NoteWhisper(name)
 			-- Progress of the first copy only.
 			Comm:SendCommMessage(prefix, entry.data, "WHISPER", ns.Util.WhisperName(name), entry.prio, i == 1 and onChunk or nil)
 		end
@@ -231,12 +233,14 @@ local function IsSelf(sender)
 end
 Comm.IsSelf = IsSelf
 
--- An own payload came back from sender. Taken as the own name only when it
--- starts with the character's name, so a player who sends our message back
--- to us can't pass as us.
+-- An own payload came back from sender. Taken as the own name only when it is
+-- the character's name, alone or followed by a surname or realm ("Anna",
+-- "Anna Lee", "Anna-Realm", but not "Annabell"), so a player who sends our
+-- message back to us can't pass as us.
 local function LearnSelf(sender)
 	local own = UnitName("player")
-	if type(own) ~= "string" or own == "" or sender:sub(1, #own) ~= own then
+	if type(own) ~= "string" or own == "" or sender:sub(1, #own) ~= own
+		or not sender:sub(#own + 1):find("^[ %-]") and sender ~= own then
 		return
 	end
 	ns.Peers.RemoveEverywhere(sender, "self")

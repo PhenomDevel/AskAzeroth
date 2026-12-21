@@ -57,11 +57,14 @@ is delivered. Addon whispers work. So on Forever (`Core/Comm.lua`,
   with probability 3 / known peers) send them an `SR` by whisper after 2 to
   8 s. The newcomer learns about them that way and has peers to sync with.
 - A peer whose whisper bounces ("No player named …") is dropped (also from
-  the remembered ones), the error line is hidden.
-- Own messages go to 20 random peers of the language.
+  the remembered ones), the error line is hidden; so are further lines about
+  anyone whispered in the last 15 s.
+- Own messages go to 20 random peers of the language. An answer always goes
+  to the question's author, plus 19 random peers.
 - Relay: a client that learns a question or answer created in the last
   15 minutes (first-hand or relayed) passes the question on as an `SP` to
-  3 random peers, leaving out the sender and the author. `SP` only adds
+  3 random peers, leaving out the sender and the author (who gets every
+  answer directly from the answerer). `SP` only adds
   what is missing, so each client relays a novelty at most once and the
   spread stops by itself. `S` and `D` are not relayed (only the author's
   own message counts); clients the author didn't reach keep the question
@@ -98,9 +101,15 @@ messages small.
 | `A` answer | `i` id, `q` question id, `tx` text, `f` FAQ and glossary references (optional), `x` answerer context `{ l, r, k }` (optional, level/race/class), `ts` created | anyone |
 | `S` solved | `q` question id, `ts` time | the question's author |
 | `D` withdrawn | `q` question id | the question's author |
-| `SR` sync request | `k` list of known question ids | anyone |
+| `SR` sync request | `k` list of known question ids, `n` number of known answers for each, same order (optional) | anyone |
 | `P` presence | `m` mentor (boolean), `r` reply wanted (optional), `o` online list (optional, whisper mode) | anyone |
 | `SP` sync answer | `qs` list of questions with `a` author and `an` answers (`i`, `a`, `tx`, `f`, `x`, `ts`) | anyone |
+
+Every message also has `u`, a random number each client picks once per
+session. It makes the payloads of two clients differ even when they say the
+same (e.g. the group greeting), because a client recognizes its own messages
+that come back by their content. Receivers ignore it; older versions don't
+send it.
 
 The author of `Q`, `A`, `S` and `D` is always the sender reported by the
 game (`Name-Realm`); it is never part of the message. Only `SP` carries
@@ -189,13 +198,18 @@ Public questions are kept in memory only, so a client that joins a language
 channel asks the others for what it missed (`Core/Sync.lua`):
 
 1. 5 to 15 s (random) after the channel is ready, send `SR` with the ids of
-   the questions already known in that language (at most 200).
+   the questions already known in that language (at most 200) and the
+   number of answers known for each.
 2. A client that receives an `SR` waits 2 to 8 s (random). If anyone sent
    an `SP` on that channel in the meantime, it does nothing. Otherwise it
-   sends one `SP` with the questions the requester doesn't know: newest
+   sends one `SP` with the questions the requester doesn't know, and known
+   ones it has more answers for than the requester: newest
    activity first, at most 30, and at most 16000 bytes before compression.
    When a question doesn't fit, its oldest answers are left out first, so
    the last answer (and with it the expiry) stays the same.
+   Without `n` (older versions) known questions are left out. Only the
+   numbers are compared, so two clients with equally many but different
+   answers don't notice the difference.
 3. Each client answers at most one `SR` per language channel every
    5 minutes, so many logins at once don't set off a chain of answers.
 

@@ -4,11 +4,11 @@ local _, ns = ...
 -- after joining a language channel a client asks the others for what it
 -- missed:
 --   * C.SYNC_REQUEST_DELAY_MIN..MAX s after the channel is ready: SR with
---     the ids already known.
+--     the ids already known and how many answers each has.
 --   * On an SR: wait C.SYNC_ANSWER_DELAY_MIN..MAX s. If someone else sent an
 --     SP on that channel meanwhile, do nothing. Otherwise send an SP with the
---     questions the asker doesn't know (at most C.SYNC_MAX_QUESTIONS and
---     C.SYNC_MAX_BYTES).
+--     questions the asker doesn't know or has fewer answers for (at most
+--     C.SYNC_MAX_QUESTIONS and C.SYNC_MAX_BYTES).
 --   * Each channel answers at most once per C.SYNC_ANSWER_INTERVAL, so many
 --     logins at once don't set off a flood.
 -- The store only adds what is missing from an SP (Store.lua, handlers.SP).
@@ -74,8 +74,8 @@ function Sync.Request(lang, targets, why)
 	else
 		targets = nil
 	end
-	local known = Store.GetKnownIds(lang)
-	ns.Net.SendRaw("SR", lang, Protocol.EncodeSyncRequest(known), targets)
+	local known, counts = Store.GetKnownIds(lang)
+	ns.Net.SendRaw("SR", lang, Protocol.EncodeSyncRequest(known, counts), targets)
 	Sync.stats.requests = Sync.stats.requests + 1
 	ns:Fire("AA_SYNC_SENT", lang, targets, #known, why or "login")
 	return true
