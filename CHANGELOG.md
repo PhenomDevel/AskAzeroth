@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.4.3 (2026-12-22)
 
 - Answers now always go straight to the player who asked. With many players
   online on Forever, the asker often didn't get them.
